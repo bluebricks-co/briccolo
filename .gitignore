@@ -1,0 +1,7 @@
+/briccolo
+.mcp.json
+/tmp/
+*.db
+.superpowers/
+.claude/
+docs/superpowers/

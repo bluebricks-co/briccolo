@@ -1,0 +1,58 @@
+# id	class	url	subpath	notes
+# class: terraform | helm | terragrunt-live | mixed
+# subpath: optional root inside repo for briccolo index (empty = repo root)
+# After clone: git rev-parse HEAD → record pinned SHA in VALIDATION_MATRIX.md
+
+tf-vpc	terraform	https://github.com/terraform-aws-modules/terraform-aws-vpc		
+tf-eks	terraform	https://github.com/terraform-aws-modules/terraform-aws-eks		
+tf-rds	terraform	https://github.com/terraform-aws-modules/terraform-aws-rds		
+tf-consul	terraform	https://github.com/hashicorp/terraform-aws-consul		
+tf-vault	terraform	https://github.com/hashicorp/terraform-aws-vault		
+tf-aws-ia-vpc	terraform	https://github.com/aws-ia/terraform-aws-vpc		
+tf-iam	terraform	https://github.com/terraform-aws-modules/terraform-aws-iam		
+tf-sg	terraform	https://github.com/terraform-aws-modules/terraform-aws-security-group		
+tf-gcp-network	terraform	https://github.com/terraform-google-modules/terraform-google-network		
+tf-azure-aks	terraform	https://github.com/Azure/terraform-azurerm-aks		
+tf-nomad	terraform	https://github.com/hashicorp/terraform-aws-nomad		
+tf-lambda	terraform	https://github.com/terraform-aws-modules/terraform-aws-lambda		
+tf-dynamodb	terraform	https://github.com/terraform-aws-modules/terraform-aws-dynamodb-table		
+tf-alb	terraform	https://github.com/terraform-aws-modules/terraform-aws-alb		
+tf-asg	terraform	https://github.com/terraform-aws-modules/terraform-aws-autoscaling		
+tf-s3	terraform	https://github.com/terraform-aws-modules/terraform-aws-s3-bucket		
+tf-elasticache	terraform	https://github.com/terraform-aws-modules/terraform-aws-elasticache		
+tf-oci-vcn	terraform	https://github.com/oracle-terraform-modules/terraform-oci-vcn		
+tf-kms	terraform	https://github.com/terraform-aws-modules/terraform-aws-kms		
+
+helm-prom	helm	https://github.com/prometheus-community/helm-charts		
+helm-bitnami	helm	https://github.com/bitnami/charts		
+helm-argo	helm	https://github.com/argoproj/argo-helm		
+helm-grafana	helm	https://github.com/grafana/helm-charts		
+helm-vault	helm	https://github.com/hashicorp/vault-helm		
+helm-traefik	helm	https://github.com/traefik/traefik-helm-chart		
+helm-keda	helm	https://github.com/kedacore/keda		
+helm-ext-secrets	helm	https://github.com/external-secrets/external-secrets		
+helm-ingress-nginx	helm	https://github.com/kubernetes/ingress-nginx	charts/ingress-nginx	
+helm-cert-manager	helm	https://github.com/cert-manager/cert-manager	deploy/charts/cert-manager	
+
+tg-live-gruntwork	terragrunt-live	https://github.com/gruntwork-io/terragrunt-infrastructure-live-example		
+tg-catalog-gruntwork	terragrunt-live	https://github.com/gruntwork-io/terragrunt-infrastructure-catalog-example		
+tg-spacelift-terraform-starter	terragrunt-live	https://github.com/spacelift-io/terraform-starter		
+tg-spacelift-examples-single	terragrunt-live	https://github.com/spacelift-io-examples/terragrunt-examples	single-project	
+tg-spacelift-examples-multi	terragrunt-live	https://github.com/spacelift-io-examples/terragrunt-examples	multi-project	
+tg-spacelift-terragrunt-starter	terragrunt-live	https://github.com/spacelift-io/terragrunt-starter		
+tg-anton-best-practices	terraform	https://github.com/antonbabenko/terraform-best-practices		
+tg-gruntwork-catalog-ref	terragrunt-live	https://github.com/gruntwork-io/terragrunt-infrastructure-catalog-example		
+tg-cloudposse-yaml-stack	terragrunt-live	https://github.com/cloudposse/terraform-yaml-stack-config		
+tg-gruntwork-iac-training	terragrunt-live	https://github.com/gruntwork-io/infrastructure-as-code-training		
+tg-live-gruntwork-alt	terragrunt-live	https://github.com/gruntwork-io/terragrunt-infrastructure-live-example		
+
+mixed-eks-blueprints	mixed	https://github.com/aws-ia/terraform-aws-eks-blueprints		
+mixed-eks-blueprints-addons	mixed	https://github.com/aws-ia/terraform-aws-eks-blueprints-addons		
+mixed-kube-hetzner	mixed	https://github.com/kube-hetzner/terraform-hcloud-kube-hetzner		
+mixed-terragoat	mixed	https://github.com/bridgecrewio/terragoat		
+mixed-learn-tf-k8s	mixed	https://github.com/terraform-aws-modules/terraform-aws-eks	examples/karpenter	
+mixed-gke	mixed	https://github.com/terraform-google-modules/terraform-google-kubernetes-engine		
+mixed-gruntwork-k8s-modules	mixed	https://github.com/aws-ia/terraform-aws-eks-blueprints	patterns/karpenter	
+mixed-cloudflare-k8s	mixed	https://github.com/aws-ia/terraform-aws-eks-blueprints	patterns/fargate-serverless	
+mixed-rancher2-aws	mixed	https://github.com/rancher/terraform-aws-server		
+mixed-gruntwork-tg-modules	mixed	https://github.com/gruntwork-io/terragrunt-infrastructure-modules-example		

@@ -1,0 +1,33 @@
+# Full 50-repo Layer A matrix (clone + index + validate-metrics). Heavy — scheduled or manual only.
+name: Validation matrix
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 0"
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Full validation matrix
+        env:
+          VALIDATION_TMP: ${{ runner.temp }}/briccolo-validation
+        run: ./validation/run-matrix.sh 2>&1 | tee validation-matrix.log
+
+      - name: Upload matrix log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-matrix-log
+          path: validation-matrix.log

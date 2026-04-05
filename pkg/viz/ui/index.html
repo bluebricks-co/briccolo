@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>briccolo</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    /* ── Design Tokens ─────────────────────────────────────────────────── */
+    :root {
+      --bg:           #020409;
+      --surface:      #080d18;
+      --surface-el:   #0d1525;
+      --border:       #162030;
+      --border-hi:    #1e3048;
+
+      --text:         #e8edf5;
+      --text-2:       #5a7a99;
+      --text-dim:     #2e4a66;
+
+      --cyan:         #00d0ff;
+      --cyan-dim:     rgba(0, 208, 255, 0.12);
+
+      --toolbar-h:    48px;
+      --panel-w:      400px;
+      --r-sm:         4px;
+      --r-md:         8px;
+      --r-lg:         12px;
+
+      --font-ui:   'Bricolage Grotesque', system-ui, sans-serif;
+      --font-mono: 'Geist Mono', 'JetBrains Mono', monospace;
+
+      --t-fast: 0.12s ease;
+      --t-med:  0.22s ease;
+    }
+
+    /* ── Reset ─────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      overflow: hidden;
+      height: 100vh;
+    }
+    button { cursor: pointer; font-family: inherit; }
+
+    /* ── Toolbar ───────────────────────────────────────────────────────── */
+    #toolbar {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: var(--toolbar-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center;
+      gap: 10px; padding: 0 16px;
+      z-index: 200;
+    }
+
+    .toolbar-brand {
+      font-size: 15px; font-weight: 700; letter-spacing: -0.03em;
+      color: var(--text);
+      flex-shrink: 0;
+      padding-bottom: 2px;
+      border-bottom: 2px solid var(--cyan);
+      line-height: 1;
+    }
+
+    .toolbar-divider {
+      width: 1px; height: 20px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+
+    .toolbar-search {
+      position: relative; flex: 1; max-width: 300px;
+    }
+    #search {
+      width: 100%; height: 30px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      color: var(--text);
+      font-family: var(--font-mono); font-size: 11px;
+      padding: 0 28px 0 10px;
+      outline: none;
+      transition: border-color var(--t-fast);
+    }
+    #search::placeholder { color: var(--text-dim); }
+    #search:focus { border-color: var(--cyan); }
+    #search-clear {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--text-2);
+      font-size: 13px; line-height: 1;
+      display: none; align-items: center; justify-content: center;
+      padding: 2px;
+      transition: color var(--t-fast);
+    }
+    #search-clear:hover { color: var(--text); }
+
+    #toolbar-stats {
+      font-size: 11px; color: var(--text-2);
+      font-family: var(--font-mono);
+      flex-shrink: 0; white-space: nowrap;
+    }
+
+    .toolbar-controls {
+      display: flex; align-items: center; gap: 4px;
+      margin-left: auto; flex-shrink: 0;
+    }
+
+    .btn-icon {
+      width: 28px; height: 28px;
+      background: var(--surface-el);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      color: var(--text-2);
+      font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color var(--t-fast), color var(--t-fast), background var(--t-fast);
+      line-height: 1;
+    }
+    .btn-icon:hover { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-dim); }
+
+    #layout-select {
+      height: 28px;
+      background: var(--surface-el);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      color: var(--text-2);
+      font-family: var(--font-mono); font-size: 10px;
+      padding: 0 8px; outline: none;
+      transition: border-color var(--t-fast);
+    }
+    #layout-select:hover { border-color: var(--border-hi); }
+    #layout-select:focus { border-color: var(--cyan); }
+
+    /* ── Canvas ────────────────────────────────────────────────────────── */
+    #canvas {
+      position: fixed;
+      top: var(--toolbar-h); left: 0; right: 0; bottom: 0;
+    }
+
+    /* ── Loading ───────────────────────────────────────────────────────── */
+    #loading {
+      position: fixed; inset: 0; top: var(--toolbar-h);
+      background: var(--bg);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 14px; z-index: 300;
+    }
+    #loading.hidden { display: none; }
+    .spinner {
+      width: 28px; height: 28px;
+      border: 2px solid var(--border);
+      border-top-color: var(--cyan);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-msg {
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-2);
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Tooltip ───────────────────────────────────────────────────────── */
+    #tooltip {
+      position: fixed; pointer-events: none;
+      background: var(--surface-el);
+      border: 1px solid var(--border-hi);
+      border-radius: var(--r-sm);
+      padding: 6px 10px;
+      z-index: 400; display: none;
+      max-width: 260px;
+    }
+    .tooltip-label {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      color: var(--text); white-space: nowrap; overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tooltip-type {
+      font-family: var(--font-mono); font-size: 10px; color: var(--text-2);
+      margin-top: 2px;
+    }
+
+    /* ── Side Panel ────────────────────────────────────────────────────── */
+    #panel {
+      position: fixed;
+      top: var(--toolbar-h); right: calc(-1 * var(--panel-w));
+      width: var(--panel-w); bottom: 0;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      overflow-y: auto; z-index: 150;
+      transition: right var(--t-med);
+      display: flex; flex-direction: column;
+    }
+    #panel.open { right: 0; }
+
+    #panel-header {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+      position: relative; flex-shrink: 0;
+    }
+    #panel-close {
+      position: absolute; top: 16px; right: 16px;
+      width: 24px; height: 24px;
+      background: var(--surface-el);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      color: var(--text-2); font-size: 12px;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color var(--t-fast), color var(--t-fast);
+    }
+    #panel-close:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    #panel-type-badge {
+      display: inline-block;
+      padding: 2px 9px; border-radius: 99px;
+      border: 1px solid transparent;
+      font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.07em;
+      margin-bottom: 10px;
+    }
+    #panel-label {
+      font-size: 16px; font-weight: 700; line-height: 1.3;
+      word-break: break-all; color: var(--text);
+    }
+
+    #panel-body { padding: 16px 20px; flex: 1; }
+
+    .panel-section { margin-bottom: 20px; }
+    .panel-section-title {
+      font-family: var(--font-mono); font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-dim); margin-bottom: 10px;
+    }
+
+    .prop-row { margin-bottom: 10px; }
+    .prop-key {
+      font-family: var(--font-mono); font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-2); display: block; margin-bottom: 3px;
+    }
+    .prop-val {
+      font-family: var(--font-mono); font-size: 12px;
+      color: var(--text); word-break: break-all; line-height: 1.5;
+    }
+    .prop-val-row { display: flex; align-items: flex-start; gap: 8px; }
+    .copy-btn {
+      flex-shrink: 0; background: none; border: none;
+      color: var(--text-dim); font-size: 12px;
+      padding: 1px 4px; border-radius: var(--r-sm);
+      transition: color var(--t-fast);
+      font-family: var(--font-mono);
+    }
+    .copy-btn:hover { color: var(--cyan); }
+
+    .panel-sep { height: 1px; background: var(--border); margin: 16px 0; }
+
+    #panel-neighbors { list-style: none; }
+    .neighbor-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      transition: color var(--t-fast);
+    }
+    .neighbor-item:last-child { border-bottom: none; }
+    .neighbor-item:hover { color: var(--cyan); cursor: pointer; }
+    .neighbor-badge { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .neighbor-label {
+      font-family: var(--font-mono); font-size: 12px;
+      flex: 1; overflow: hidden;
+      text-overflow: ellipsis; white-space: nowrap;
+    }
+    .neighbor-type {
+      font-family: var(--font-mono); font-size: 10px;
+      color: var(--text-2); flex-shrink: 0;
+    }
+
+    /* ── Legend ────────────────────────────────────────────────────────── */
+    #legend {
+      position: fixed; bottom: 20px; left: 20px;
+      background: rgba(8, 13, 24, 0.96);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      min-width: 190px; z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+    .legend-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 14px;
+      cursor: pointer;
+      font-family: var(--font-mono); font-size: 10px;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-2);
+      user-select: none;
+    }
+    .legend-chevron {
+      font-size: 8px; color: var(--text-dim);
+      transition: transform var(--t-fast);
+    }
+    #legend.expanded .legend-header { border-bottom: 1px solid var(--border); }
+    #legend.expanded .legend-chevron { transform: rotate(180deg); }
+    .legend-content { display: none; padding: 10px 14px 13px; }
+    #legend.expanded .legend-content { display: block; }
+    .legend-group-label {
+      font-family: var(--font-mono); font-size: 9px;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-dim); margin-bottom: 6px; margin-top: 10px;
+    }
+    .legend-group-label:first-child { margin-top: 0; }
+    .legend-item {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 5px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-2);
+    }
+    .legend-item:last-child { margin-bottom: 0; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .legend-edge-line { width: 20px; height: 2px; border-radius: 1px; flex-shrink: 0; }
+
+    /* ── Zoom Controls ─────────────────────────────────────────────────── */
+    #zoom-controls {
+      position: fixed; bottom: 20px; right: 20px;
+      display: flex; flex-direction: column; gap: 4px;
+      z-index: 100;
+    }
+
+    /* ── Keyboard Shortcuts Panel ──────────────────────────────────────── */
+    #shortcuts-overlay {
+      position: fixed; inset: 0;
+      background: rgba(2, 4, 9, 0.7);
+      z-index: 500; display: none;
+      align-items: center; justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    #shortcuts-overlay.open { display: flex; }
+    #shortcuts-panel {
+      background: var(--surface-el);
+      border: 1px solid var(--border-hi);
+      border-radius: var(--r-lg);
+      padding: 24px 28px;
+      min-width: 280px;
+    }
+    .shortcuts-title {
+      font-size: 13px; font-weight: 700; margin-bottom: 16px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    .shortcut-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 0; border-bottom: 1px solid var(--border);
+      font-size: 12px; color: var(--text-2);
+    }
+    .shortcut-row:last-child { border-bottom: none; }
+    .shortcut-key {
+      background: var(--border); border: 1px solid var(--border-hi);
+      border-radius: var(--r-sm);
+      padding: 1px 7px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toolbar -->
+  <div id="toolbar">
+    <span class="toolbar-brand" style="display: flex; align-items: center;">
+      <img src="/logo.svg" alt="Briccolo" style="height: 32px; width: auto; display: block;">
+    </span>
+    <div class="toolbar-divider"></div>
+    <div class="toolbar-search">
+      <input id="search" type="text" placeholder="search nodes..." autocomplete="off" spellcheck="false">
+      <button id="search-clear" title="Clear search">&#x2715;</button>
+    </div>
+    <span id="toolbar-stats"></span>
+    <div class="toolbar-controls">
+      <select id="layout-select" title="Change layout">
+        <option value="concentric">concentric</option>
+        <option value="breadthfirst">tree</option>
+        <option value="grid">grid</option>
+        <option value="circle">circle</option>
+      </select>
+      <button class="btn-icon" id="btn-fit" title="Fit graph (F)">&#x2922;</button>
+      <button class="btn-icon" id="btn-zoom-in" title="Zoom in">+</button>
+      <button class="btn-icon" id="btn-zoom-out" title="Zoom out">&#x2212;</button>
+      <button class="btn-icon" id="btn-shortcuts" title="Keyboard shortcuts (?)">?</button>
+    </div>
+  </div>
+
+  <!-- Graph canvas -->
+  <div id="canvas"></div>
+
+  <!-- Loading overlay -->
+  <div id="loading">
+    <div class="spinner"></div>
+    <span class="loading-msg">loading graph&hellip;</span>
+  </div>
+
+  <!-- Hover tooltip -->
+  <div id="tooltip">
+    <div class="tooltip-label"></div>
+    <div class="tooltip-type"></div>
+  </div>
+
+  <!-- Node detail panel -->
+  <div id="panel">
+    <div id="panel-header">
+      <button id="panel-close">&#x2715;</button>
+      <div id="panel-type-badge"></div>
+      <div id="panel-label"></div>
+    </div>
+    <div id="panel-body">
+      <div class="panel-section" id="section-file">
+        <div class="panel-section-title">Location</div>
+        <div class="prop-val-row">
+          <span class="prop-val" id="panel-filepath"></span>
+          <button class="copy-btn" id="panel-copy-path" title="Copy path">&#x2398;</button>
+        </div>
+      </div>
+      <div class="panel-sep"></div>
+      <div class="panel-section" id="section-props">
+        <div class="panel-section-title">Properties</div>
+        <div id="panel-props"></div>
+      </div>
+      <div class="panel-sep" id="sep-neighbors"></div>
+      <div class="panel-section" id="section-neighbors">
+        <div class="panel-section-title">Connected nodes</div>
+        <ul id="panel-neighbors"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div id="legend">
+    <div class="legend-header" id="legend-header">
+      <span>Legend</span>
+      <span class="legend-chevron">&#x25BC;</span>
+    </div>
+    <div class="legend-content" id="legend-content"></div>
+  </div>
+
+  <!-- Zoom controls (floating) -->
+  <div id="zoom-controls">
+    <button class="btn-icon" id="btn-fit-float" title="Fit (F)">&#x2922;</button>
+    <button class="btn-icon" id="btn-zoom-in-float" title="Zoom in">+</button>
+    <button class="btn-icon" id="btn-zoom-out-float" title="Zoom out">&#x2212;</button>
+  </div>
+
+  <!-- Keyboard shortcuts overlay -->
+  <div id="shortcuts-overlay">
+    <div id="shortcuts-panel">
+      <div class="shortcuts-title">Keyboard shortcuts</div>
+      <div class="shortcut-row">
+        <span>Fit graph to viewport</span>
+        <span class="shortcut-key">F</span>
+      </div>
+      <div class="shortcut-row">
+        <span>Focus search</span>
+        <span class="shortcut-key">/</span>
+      </div>
+      <div class="shortcut-row">
+        <span>Clear selection / search</span>
+        <span class="shortcut-key">Esc</span>
+      </div>
+      <div class="shortcut-row">
+        <span>Show shortcuts</span>
+        <span class="shortcut-key">?</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="/cytoscape.min.js"></script>
+  <script>
+    /* ── Constants ──────────────────────────────────────────────────────── */
+    const TYPE_COLORS = {
+      TFCodeResource:  '#f78166',
+      TFDataSource:    '#ff7b72',
+      TFLocal:         '#ffa198',
+      TFCodeModule:    '#ffa657',
+      TFVariable:      '#79c0ff',
+      TFOutput:        '#a5d6ff',
+      TFStateResource: '#d2a8ff',
+      TGUnit:          '#56d364',
+      TGConfig:        '#3fb950',
+      HelmChart:       '#e3b341',
+      HelmTemplate:    '#d29922',
+      HelmValues:      '#b08800',
+    };
+    const DEFAULT_NODE_COLOR = '#5a7a99';
+
+    const EDGE_COLORS = {
+      DEPENDS_ON:  '#f0883e',
+      INCLUDES:    '#388bfd',
+      REALIZED_AS: '#56d364',
+    };
+    const DEFAULT_EDGE_COLOR = '#2e4a66';
+
+    const LAYOUT_OPTIONS = {
+      concentric: {
+        name: 'concentric', animate: false,
+        concentric(node) { return node.degree(); },
+        levelWidth()     { return 2; },
+        minNodeSpacing:  12,
+        spacingFactor:   1.25,
+      },
+      grid:         { name: 'grid', animate: false },
+      circle:       { name: 'circle', animate: false },
+      breadthfirst: { name: 'breadthfirst', animate: false, directed: true },
+    };
+
+    function defaultLayout() {
+      return 'concentric';
+    }
+
+    /* ── Cached DOM refs ────────────────────────────────────────────────── */
+    const elTooltip  = document.getElementById('tooltip');
+    const elCanvas   = document.getElementById('canvas');
+    const elOverlay  = document.getElementById('shortcuts-overlay');
+
+    /* ── State ──────────────────────────────────────────────────────────── */
+    let cy           = null;
+    let selectedId   = null;
+    let searchActive = false;
+
+    /* ── Boot ───────────────────────────────────────────────────────────── */
+    document.fonts.ready.then(initGraph);
+
+    function initGraph() {
+      fetch('/api/graph')
+        .then(r => r.json())
+        .then(data => {
+          buildElements(data);
+          updateStats(data.nodes.length, data.edges.length);
+          buildLegend(data.nodes);
+          hideLoading();
+        })
+        .catch(err => showError(err));
+    }
+
+    /* ── Graph build ────────────────────────────────────────────────────── */
+    function buildElements(data) {
+      const nodeIds   = new Set(data.nodes.map(n => n.id));
+      const degreeMap = {};
+      data.edges.forEach(e => {
+        degreeMap[e.source] = (degreeMap[e.source] || 0) + 1;
+        degreeMap[e.target] = (degreeMap[e.target] || 0) + 1;
+      });
+
+      const elements = [
+        ...data.nodes.map(n => ({
+          data: {
+            id:         n.id,
+            label:      n.label,
+            nodeType:   n.type,
+            color:      TYPE_COLORS[n.type] || DEFAULT_NODE_COLOR,
+            filePath:   n.file_path,
+            startLine:  n.start_line,
+            properties: n.properties || {},
+            degree:     degreeMap[n.id] || 0,
+          },
+        })),
+        ...data.edges
+          .filter(e => nodeIds.has(e.source) && nodeIds.has(e.target))
+          .map(e => ({
+            data: {
+              source:   e.source,
+              target:   e.target,
+              edgeType: e.type,
+              color:    EDGE_COLORS[e.type] || DEFAULT_EDGE_COLOR,
+            },
+          })),
+      ];
+
+      const layout = defaultLayout();
+      document.getElementById('layout-select').value = layout;
+      initCytoscape(elements, layout);
+    }
+
+    function initCytoscape(elements, layoutName) {
+      cy = cytoscape({
+        container: document.getElementById('canvas'),
+        elements,
+        style:     getCytoscapeStyle(),
+        layout:    LAYOUT_OPTIONS[layoutName || 'concentric'],
+      });
+
+      cy.on('tap', 'node', evt => {
+        const node = evt.target;
+        if (selectedId === node.id()) { clearSelection(); return; }
+        selectedId = node.id();
+        applyFade(node);
+        showPanel(node.data());
+      });
+
+      cy.on('tap', evt => {
+        if (evt.target === cy) clearSelection();
+      });
+
+      cy.on('mouseover', 'node', evt => {
+        evt.target.addClass('hovered');
+        showTooltip(evt);
+      });
+      cy.on('mouseout', 'node', evt => {
+        evt.target.removeClass('hovered');
+        hideTooltip();
+      });
+      cy.on('mousemove', 'node', positionTooltip);
+    }
+
+    function getCytoscapeStyle() {
+      return [
+        {
+          selector: 'node',
+          style: {
+            'background-color': 'data(color)',
+            'label':            'data(label)',
+            'color':            '#c8d4e3',
+            'font-family':      '"Geist Mono", "JetBrains Mono", monospace',
+            'font-size':        '9px',
+            'text-valign':      'bottom',
+            'text-margin-y':    5,
+            'text-max-width':   '110px',
+            'text-wrap':        'ellipsis',
+            'width':            'mapData(degree, 0, 20, 28, 52)',
+            'height':           'mapData(degree, 0, 20, 28, 52)',
+            'border-width':     1.5,
+            'border-color':     'data(color)',
+            'border-opacity':   0.35,
+          },
+        },
+        {
+          selector: 'node.hovered',
+          style: {
+            'border-color':   '#00d0ff',
+            'border-opacity': 0.7,
+            'border-width':   2,
+          },
+        },
+        {
+          selector: 'node:selected',
+          style: {
+            'border-color':    '#00d0ff',
+            'border-width':    2.5,
+            'border-opacity':  1,
+            'shadow-blur':     18,
+            'shadow-color':    '#00d0ff',
+            'shadow-opacity':  0.55,
+            'shadow-offset-x': 0,
+            'shadow-offset-y': 0,
+          },
+        },
+        {
+          selector: 'edge',
+          style: {
+            'line-color':         'data(color)',
+            'target-arrow-color': 'data(color)',
+            'target-arrow-shape': 'triangle',
+            'curve-style':        'bezier',
+            'width':              1.5,
+            'opacity':            0.6,
+            'arrow-scale':        0.7,
+          },
+        },
+        {
+          selector: '.faded',
+          style: { 'opacity': 0.07 },
+        },
+        {
+          selector: '.search-match',
+          style: {
+            'border-color':   '#00d0ff',
+            'border-width':   2,
+            'border-opacity': 1,
+            'opacity':        1,
+          },
+        },
+        {
+          selector: '.search-dim',
+          style: { 'opacity': 0.06 },
+        },
+      ];
+    }
+
+    /* ── Loading ────────────────────────────────────────────────────────── */
+    function hideLoading() {
+      document.getElementById('loading').classList.add('hidden');
+    }
+
+    function showError(err) {
+      const el  = document.getElementById('loading');
+      const msg = el.querySelector('.loading-msg');
+      el.querySelector('.spinner').style.display = 'none';
+      msg.textContent = 'failed to load graph: ' + (err.message || err);
+      msg.style.color = '#ff6b6b';
+    }
+
+    /* ── Stats ──────────────────────────────────────────────────────────── */
+    function updateStats(nodeCount, edgeCount) {
+      document.getElementById('toolbar-stats').textContent =
+        nodeCount + ' nodes · ' + edgeCount + ' edges';
+    }
+
+    /* ── Tooltip ────────────────────────────────────────────────────────── */
+    function showTooltip(evt) {
+      const d = evt.target.data();
+      elTooltip.querySelector('.tooltip-label').textContent = d.label || d.id;
+      elTooltip.querySelector('.tooltip-type').textContent  = d.nodeType || '';
+      elTooltip.style.display = 'block';
+      positionTooltip(evt);
+    }
+
+    function hideTooltip() {
+      elTooltip.style.display = 'none';
+    }
+
+    function positionTooltip(evt) {
+      const rp   = evt.renderedPosition;
+      const rect = elCanvas.getBoundingClientRect();
+      let x = rect.left + rp.x + 14;
+      let y = rect.top  + rp.y - 38;
+      if (x + 270 > window.innerWidth)  x = rect.left + rp.x - 274;
+      if (y < rect.top + 4)             y = rect.top  + rp.y + 14;
+      elTooltip.style.left = x + 'px';
+      elTooltip.style.top  = y + 'px';
+    }
+
+    /* ── Panel ──────────────────────────────────────────────────────────── */
+    function showPanel(nodeData) {
+      const color = nodeData.color || DEFAULT_NODE_COLOR;
+
+      // Type badge
+      const [r, g, b] = [parseInt(color.slice(1,3),16), parseInt(color.slice(3,5),16), parseInt(color.slice(5,7),16)];
+      const badge = document.getElementById('panel-type-badge');
+      badge.textContent       = nodeData.nodeType || '';
+      badge.style.background  = 'rgba(' + r + ',' + g + ',' + b + ',0.18)';
+      badge.style.color       = color;
+      badge.style.borderColor = 'rgba(' + r + ',' + g + ',' + b + ',0.4)';
+
+      // Label
+      document.getElementById('panel-label').textContent = nodeData.label || nodeData.id;
+
+      // File path
+      const fileLine = (nodeData.filePath || '') + (nodeData.startLine ? ':' + nodeData.startLine : '');
+      document.getElementById('panel-filepath').textContent = fileLine;
+      document.getElementById('panel-copy-path').onclick = () => copyToClipboard(fileLine, 'panel-copy-path');
+
+      // Properties
+      buildPropsSection(nodeData.properties || {});
+
+      // Neighbors
+      buildNeighborsSection(nodeData.id);
+
+      document.getElementById('panel').classList.add('open');
+    }
+
+    function buildPropsSection(properties) {
+      const container = document.getElementById('panel-props');
+      container.textContent = '';
+      const entries = Object.entries(properties).filter(([, v]) => v);
+      document.getElementById('section-props').style.display = entries.length ? '' : 'none';
+      document.getElementById('section-props').previousElementSibling.style.display = entries.length ? '' : 'none';
+      entries.forEach(([k, v]) => {
+        const row     = document.createElement('div');
+        row.className = 'prop-row';
+        const key     = document.createElement('span');
+        key.className   = 'prop-key';
+        key.textContent = k;
+        const val     = document.createElement('span');
+        val.className   = 'prop-val';
+        val.textContent = v;
+        row.appendChild(key);
+        row.appendChild(val);
+        container.appendChild(row);
+      });
+    }
+
+    function buildNeighborsSection(nodeId) {
+      const ul = document.getElementById('panel-neighbors');
+      ul.textContent = '';
+      if (!cy) return;
+
+      const neighbors = cy.getElementById(nodeId).neighborhood('node');
+      const sepNeighbors = document.getElementById('sep-neighbors');
+      document.getElementById('section-neighbors').style.display = neighbors.length ? '' : 'none';
+      sepNeighbors.style.display = neighbors.length ? '' : 'none';
+
+      neighbors.forEach(neighbor => {
+        const d  = neighbor.data();
+        const li = document.createElement('li');
+        li.className = 'neighbor-item';
+        li.onclick   = () => neighbor.trigger('tap');
+
+        const badge       = document.createElement('span');
+        badge.className   = 'neighbor-badge';
+        badge.style.background = d.color || DEFAULT_NODE_COLOR;
+
+        const lbl         = document.createElement('span');
+        lbl.className     = 'neighbor-label';
+        lbl.textContent   = d.label || d.id;
+
+        const type        = document.createElement('span');
+        type.className    = 'neighbor-type';
+        type.textContent  = d.nodeType || '';
+
+        li.appendChild(badge);
+        li.appendChild(lbl);
+        li.appendChild(type);
+        ul.appendChild(li);
+      });
+    }
+
+    /* ── Selection ──────────────────────────────────────────────────────── */
+    function applyFade(node) {
+      cy.elements().addClass('faded');
+      node.closedNeighborhood().removeClass('faded');
+    }
+
+    function clearSelection() {
+      selectedId = null;
+      hideTooltip();
+      if (cy) cy.elements().removeClass('faded');
+      document.getElementById('panel').classList.remove('open');
+    }
+
+    /* ── Search ─────────────────────────────────────────────────────────── */
+    function onSearchInput(query) {
+      const q = query.trim().toLowerCase();
+      searchActive = q.length > 0;
+      document.getElementById('search-clear').style.display = searchActive ? 'flex' : 'none';
+
+      if (!cy) return;
+      cy.elements().removeClass('search-dim').removeClass('search-match');
+      if (!searchActive) return;
+
+      cy.nodes().forEach(node => {
+        const label = (node.data('label') || '').toLowerCase();
+        const type  = (node.data('nodeType') || '').toLowerCase();
+        if (label.includes(q) || type.includes(q)) {
+          node.addClass('search-match');
+        } else {
+          node.addClass('search-dim');
+        }
+      });
+    }
+
+    function clearSearch() {
+      document.getElementById('search').value = '';
+      onSearchInput('');
+    }
+
+    /* ── Controls ───────────────────────────────────────────────────────── */
+    function fitGraph() {
+      if (cy) cy.fit(undefined, 48);
+    }
+
+    function zoomIn() {
+      if (!cy) return;
+      cy.zoom({ level: cy.zoom() * 1.3, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
+    }
+
+    function zoomOut() {
+      if (!cy) return;
+      cy.zoom({ level: cy.zoom() * 0.77, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
+    }
+
+    function changeLayout(name) {
+      if (!cy || !LAYOUT_OPTIONS[name]) return;
+      cy.layout(LAYOUT_OPTIONS[name]).run();
+    }
+
+    /* ── Legend ─────────────────────────────────────────────────────────── */
+    function appendLegendGroupLabel(container, text) {
+      const el = document.createElement('div');
+      el.className = 'legend-group-label';
+      el.textContent = text;
+      container.appendChild(el);
+    }
+
+    function buildLegend(nodes) {
+      const types   = [...new Set(nodes.map(n => n.type))].sort();
+      const content = document.getElementById('legend-content');
+      content.textContent = '';
+
+      appendLegendGroupLabel(content, 'Nodes');
+      types.forEach(type => {
+        const color = TYPE_COLORS[type] || DEFAULT_NODE_COLOR;
+        const item  = document.createElement('div');
+        item.className = 'legend-item';
+        const dot   = document.createElement('div');
+        dot.className = 'legend-dot';
+        dot.style.background = color;
+        const lbl   = document.createElement('span');
+        lbl.textContent = type;
+        item.appendChild(dot);
+        item.appendChild(lbl);
+        content.appendChild(item);
+      });
+
+      appendLegendGroupLabel(content, 'Edges');
+      Object.entries(EDGE_COLORS).forEach(([edgeType, color]) => {
+        const item = document.createElement('div');
+        item.className = 'legend-item';
+        const line = document.createElement('div');
+        line.className = 'legend-edge-line';
+        line.style.background = color;
+        const lbl  = document.createElement('span');
+        lbl.textContent = edgeType;
+        item.appendChild(line);
+        item.appendChild(lbl);
+        content.appendChild(item);
+      });
+    }
+
+    function toggleLegend() {
+      document.getElementById('legend').classList.toggle('expanded');
+    }
+
+    /* ── Utilities ──────────────────────────────────────────────────────── */
+    function copyToClipboard(text, btnId) {
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        btn.textContent = '\u2713';
+        setTimeout(() => { btn.textContent = '\u2398'; }, 1500);
+      });
+    }
+
+    /* ── Event wiring ───────────────────────────────────────────────────── */
+    document.getElementById('search').addEventListener('input', e => onSearchInput(e.target.value));
+    document.getElementById('search-clear').addEventListener('click', clearSearch);
+    document.getElementById('panel-close').addEventListener('click', clearSelection);
+    document.getElementById('legend-header').addEventListener('click', toggleLegend);
+    document.getElementById('btn-fit').addEventListener('click', fitGraph);
+    document.getElementById('btn-zoom-in').addEventListener('click', zoomIn);
+    document.getElementById('btn-zoom-out').addEventListener('click', zoomOut);
+    document.getElementById('btn-fit-float').addEventListener('click', fitGraph);
+    document.getElementById('btn-zoom-in-float').addEventListener('click', zoomIn);
+    document.getElementById('btn-zoom-out-float').addEventListener('click', zoomOut);
+    document.getElementById('layout-select').addEventListener('change', e => changeLayout(e.target.value));
+    document.getElementById('btn-shortcuts').addEventListener('click', () => elOverlay.classList.toggle('open'));
+    elOverlay.addEventListener('click', e => { if (e.target === elOverlay) elOverlay.classList.remove('open'); });
+
+    document.addEventListener('keydown', e => {
+      const inInput = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA';
+
+      if (e.key === 'Escape') {
+        if (elOverlay.classList.contains('open')) { elOverlay.classList.remove('open'); return; }
+        if (searchActive) { clearSearch(); return; }
+        clearSelection();
+        return;
+      }
+      if (inInput) return;
+      if (e.key === 'f' || e.key === 'F') { fitGraph(); return; }
+      if (e.key === '/') {
+        e.preventDefault();
+        document.getElementById('search').focus();
+        return;
+      }
+      if (e.key === '?') { elOverlay.classList.toggle('open'); return; }
+    });
+  </script>
+</body>
+</html>

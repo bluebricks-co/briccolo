@@ -1,0 +1,44 @@
+# Fast checks on every push / PR + Layer B/C automated spot-check (clone + index + SQL heuristics).
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Go test
+        run: go test ./...
+
+      - name: Go build
+        run: go build -o briccolo ./cmd/briccolo
+
+  layer-bc-spotcheck:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Build briccolo
+        run: go build -o briccolo ./cmd/briccolo
+
+      - name: Layer B/C spot-check
+        timeout-minutes: 20
+        run: ./validation/layer-bc-spotcheck.sh
